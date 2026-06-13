@@ -268,41 +268,100 @@ Voxaria/
 
 ## 🚀 Quick Start
 
-### ▶ Run the Frontend (Zero Setup)
+### ⚡ Option 1 — Windows One-Click (Fastest)
 
-Just open the file directly in your browser:
+Double-click `start.bat` or run:
 
-```bash
-# Option 1: Open directly
-start frontend/index.html
-
-# Option 2: Simple HTTP server (recommended)
-cd frontend
-python -m http.server 3000
-# Then open: http://localhost:3000
+```bat
+start.bat
 ```
 
-### ▶ Run the Backend
+Choose what to launch:
+- `[1]` Frontend only — opens in your browser instantly, zero setup
+- `[2]` Backend API — auto-installs Python deps, starts FastAPI
+- `[3]` Full Stack — frontend + backend together
+- `[4]` Run Agent Tests — runs the full pytest suite
+
+---
+
+### 🌐 Option 2 — Frontend Only (Zero Setup Required)
+
+No installation, no Python, no Node — just open the file:
+
+```bash
+# Open directly in browser
+start frontend\index.html
+
+# OR serve via Python (recommended for Chrome)
+cd frontend
+python -m http.server 3000
+# → http://localhost:3000
+```
+
+All 6 screens work fully without a backend (uses built-in mock data).
+
+---
+
+### ⚙️ Option 3 — Backend API
 
 ```bash
 cd backend
 python -m venv venv
 venv\Scripts\activate          # Windows
 # source venv/bin/activate     # Mac/Linux
+
 pip install -r requirements.txt
 uvicorn main:app --reload
-# API runs at: http://localhost:8000
-# API docs at: http://localhost:8000/docs
+# API:      http://localhost:8000
+# Swagger:  http://localhost:8000/docs
+# ReDoc:    http://localhost:8000/redoc
 ```
+
+---
+
+### 🐳 Option 4 — Docker Full Stack
+
+```bash
+# Copy environment template
+copy .env.example .env
+
+# Start everything (backend + frontend + postgres + redis)
+docker-compose up --build
+
+# Frontend: http://localhost:3000
+# Backend:  http://localhost:8000
+# API docs: http://localhost:8000/docs
+```
+
+---
+
+### 🧪 Option 5 — Run Tests
+
+```bash
+# Agent tests
+cd agents
+pip install pytest pytest-asyncio
+python -m pytest tests/ -v
+
+# Backend tests
+cd backend
+pip install pytest httpx
+python -m pytest tests/ -v
+```
+
+---
 
 ### Prerequisites
 
-```
-Python 3.10+          (for backend + agents)
-Any modern browser    (for frontend — no build step needed)
-```
+| Requirement | Version | Purpose |
+|-------------|---------|---------|
+| Python | 3.10+ | Backend + Agents |
+| Any modern browser | Latest | Frontend (zero setup) |
+| Docker (optional) | 24+ | Full stack via compose |
 
-### Environment Variables (Optional — for full stack)
+### Environment Variables
+
+Copy `.env.example` to `.env` and fill in your values:
 
 ```env
 FOUNDRY_IQ_API_KEY=your_foundry_iq_key
@@ -311,6 +370,8 @@ REDIS_URL=redis://localhost:6379
 OPENAI_API_KEY=your_openai_key
 SECRET_KEY=your_jwt_secret
 ```
+
+> The app works fully with mock data without any API keys — perfect for demo and judging.
 
 ---
 

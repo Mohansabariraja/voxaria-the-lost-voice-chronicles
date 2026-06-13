@@ -1,0 +1,65 @@
+version: "3.9"
+
+services:
+  # ─── Backend API ───
+  backend:
+    build: ./backend
+    container_name: voxaria-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://voxaria_user:voxaria_pass@postgres:5432/voxaria_db
+      - REDIS_URL=redis://redis:6379/0
+      - APP_ENV=development
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ─── Frontend (static server) ───
+  frontend:
+    image: nginx:alpine
+    container_name: voxaria-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+  # ─── PostgreSQL Database ───
+  postgres:
+    image: postgres:15-alpine
+    container_name: voxaria-postgres
+    environment:
+      POSTGRES_DB: voxaria_db
+      POSTGRES_USER: voxaria_user
+      POSTGRES_PASSWORD: voxaria_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # ─── Redis Cache ───
+  redis:
+    image: redis:7-alpine
+    container_name: voxaria-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+volumes:
+  postgres_data:
+  redis_data:
