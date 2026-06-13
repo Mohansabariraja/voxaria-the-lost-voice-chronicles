@@ -13,6 +13,8 @@
 [![GitHub Copilot](https://img.shields.io/badge/Built%20with-GitHub%20Copilot-6e40c9?logo=github)](prompts/copilot-prompts.md)
 [![Accessibility](https://img.shields.io/badge/Design-Accessibility%20First-2ecc71)](docs/accessibility.md)
 [![Multi-Agent](https://img.shields.io/badge/AI-Multi--Agent%20System-ff6b35)](docs/agent-design.md)
+[![Frontend](https://img.shields.io/badge/Frontend-Working%20Demo-blueviolet)](frontend/index.html)
+[![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi)](backend/main.py)
 
 ---
 
@@ -50,20 +52,16 @@ Rehabilitation is hard. The tools that support it are often harder.
 - **Accessibility is an afterthought.** Voice-friendly interfaces, screen-reader support, and low-cognitive-load UX are rarely built in from day one.
 - **There is no narrative.** Recovery without story is endurance without purpose. Users disengage because nothing feels meaningful.
 
-The result: drop-off rates in digital rehabilitation tools are alarmingly high, and users who need sustained support the most are often the first to give up.
-
 ---
 
 ## ✨ The Solution — Voxaria
 
 **Voxaria: The Lost Voice Chronicles** transforms recovery into a living fantasy epic.
 
-Every session is a quest. Every milestone is a victory. Every word spoken is a step forward in a world that remembers you.
-
 - 🗺️ **A fantasy adventure world** where each quest maps directly to real rehabilitation progress
 - 🤖 **Multi-agent AI system** with specialized agents for questing, coaching, accessibility, and memory
-- 🧠 **Microsoft Foundry IQ memory** that stores user preferences, emotional state, session history, and progress context — so the world grows with the user
-- 📖 **Adaptive storytelling** that adjusts difficulty, tone, pacing, and narrative based on how the user is doing right now
+- 🧠 **Microsoft Foundry IQ memory** that stores user preferences, emotional state, session history, and progress context
+- 📖 **Adaptive storytelling** that adjusts difficulty, tone, pacing, and narrative based on user state
 - ♿ **Accessibility-first design** — voice input, screen reader support, high contrast, keyboard-first navigation — built in from the first line of code
 
 ---
@@ -72,16 +70,16 @@ Every session is a quest. Every milestone is a victory. Every word spoken is a s
 
 | Feature | Description |
 |---------|-------------|
-| 🤖 **Multi-Agent AI** | Specialized agents for quest guidance, emotional coaching, accessibility, and memory |
-| 🗺️ **Adaptive Quests** | Story quests that adjust in real-time based on user ability, mood, and session history |
-| 🧠 **Foundry IQ Memory** | Microsoft IQ-powered persistent memory that makes every session feel continuous |
-| 📊 **Progress Tracking** | Visual milestones, XP system, and narrative achievements tied to real progress |
-| ♿ **Accessibility First** | Voice input, screen reader support, keyboard navigation, and high contrast from day one |
-| 🌍 **Fantasy Story World** | A rich, evolving narrative world that gives every task emotional and narrative meaning |
-| 🎯 **Personalized Guidance** | AI coaching that adapts tone, pace, and complexity to each individual user |
-| 🎤 **Voice-Friendly Interaction** | Designed for users with limited motor control or who are rebuilding verbal communication |
-| 🔄 **Session Continuity** | Memory ensures users never lose their place — every return feels like a homecoming |
-| 🏆 **Judge-Friendly Demo Flow** | Two-minute demo path designed to show the full experience clearly and memorably |
+| 🤖 **Multi-Agent AI** | Quest, Coach, Accessibility, and Memory agents collaborate in real-time |
+| 🗺️ **Adaptive Quests** | Story quests that adjust based on user ability, mood, and session history |
+| 🧠 **Foundry IQ Memory** | Microsoft IQ-powered persistent memory for true session continuity |
+| 📊 **Progress Tracking** | Visual milestones, XP system, and accuracy trend charts |
+| ♿ **Accessibility First** | Voice input, screen reader, keyboard navigation, high contrast — all built-in |
+| 🌍 **Fantasy Story World** | Rich narrative world with 6 quests and evolving story arcs |
+| 🎯 **Personalized Guidance** | AI coaching that adapts tone, pace, and complexity to each user |
+| 🎤 **Voice-Friendly Interaction** | Web Speech API integrated — hands-free quest navigation |
+| 🔄 **Session Continuity** | Memory ensures users never lose their place |
+| 🏆 **Judge-Friendly Demo Flow** | 2-minute demo path showing the full experience clearly |
 
 ---
 
@@ -89,17 +87,17 @@ Every session is a quest. Every milestone is a victory. Every word spoken is a s
 
 ```
 Step 1 → User enters the Voxaria world
-         The system retrieves memory context from Foundry IQ.
-         The interface personalizes itself immediately.
+         System retrieves memory context from Foundry IQ.
+         Interface personalizes itself immediately.
 
-Step 2 → A quest is chosen or intelligently assigned
-         The Quest Agent selects the right narrative challenge
+Step 2 → A quest is chosen or AI-assigned
+         Quest Agent selects the right narrative challenge
          based on current ability, previous sessions, and emotional context.
 
 Step 3 → AI agents respond in real-time
          Quest Agent drives the narrative.
          Coach Agent provides motivation and corrective guidance.
-         Accessibility Agent ensures the interaction remains inclusive.
+         Accessibility Agent ensures inclusive interaction.
          Memory Agent records everything that matters.
 
 Step 4 → Memory stores the session
@@ -107,12 +105,10 @@ Step 4 → Memory stores the session
          and progress markers — ready for the next session.
 
 Step 5 → The world adapts over time
-         Future quests become more challenging, more personal, and more relevant.
-         The narrative evolves. The AI remembers.
+         Future quests become more challenging, more personal, more relevant.
 
 Step 6 → The user sees visible progress
-         XP gained. Quests completed. Story advanced.
-         Recovery made real.
+         XP gained. Quests completed. Story advanced. Recovery made real.
 ```
 
 ---
@@ -122,32 +118,32 @@ Step 6 → The user sees visible progress
 ```
 ┌─────────────────────────────────┐
 │         Frontend UI             │
-│  (React / Next.js + Tailwind)   │
+│  (Vanilla HTML/CSS/JS)          │
 │  Voice Input | Quest Screen     │
 │  Progress Dashboard | Chat UI   │
 └──────────────┬──────────────────┘
                │ REST / WebSocket
 ┌──────────────▼──────────────────┐
 │       API Layer / Backend       │
-│    (FastAPI / Node.js)          │
-│  Auth | Session | Routing       │
+│    (FastAPI — Python 3.10+)     │
+│  Auth | Session | Quest Routes  │
 └──────────────┬──────────────────┘
                │
 ┌──────────────▼──────────────────┐
 │      Agent Orchestrator         │
-│   Routes intent to agents       │
-├───────────┬──────────────┬──────┤
-│           │              │      │
-▼           ▼              ▼      ▼
-[Quest   [Coach       [Access- [Memory
- Agent]   Agent]      ibility   Agent]
-          │            Agent]   │
-          └────────────────────►│
-                                 │
-┌───────────────────────────────►▼
-│    Microsoft Foundry IQ Memory  │
-│  (Persistent Context + Profile) │
-└──────────────┬──────────────────┘
+│   Intent classification +       │
+│   parallel agent dispatch       │
+├───────────┬───────────┬─────────┤
+│           │           │         │
+▼           ▼           ▼         ▼
+[Quest   [Coach    [Access-  [Memory
+ Agent]   Agent]   ibility    Agent]
+                   Agent]        │
+                                  │
+┌────────────────────────────────►▼
+│    Microsoft Foundry IQ Memory   │
+│  Persistent Context + Profile    │
+└──────────────┬───────────────────┘
                │
 ┌──────────────▼──────────────────┐
 │   Database / Logs / Progress    │
@@ -155,19 +151,7 @@ Step 6 → The user sees visible progress
 └─────────────────────────────────┘
 ```
 
-| Layer | Responsibility |
-|-------|---------------|
-| **Frontend UI** | Quest screens, chat interface, voice input, progress dashboard, accessibility controls |
-| **API Layer** | Authentication, session management, request routing, rate limiting |
-| **Agent Orchestrator** | Intent classification, agent dispatch, response aggregation |
-| **Quest Agent** | Narrative generation, difficulty calibration, story state management |
-| **Coach Agent** | Motivational responses, corrective guidance, emotional tone adjustment |
-| **Accessibility Agent** | Voice adaptation, contrast checking, cognitive load balancing |
-| **Memory Agent** | Reading/writing Foundry IQ context, preference management, session logging |
-| **Foundry IQ Memory** | Persistent user profile, session continuity, cross-session context |
-| **Data Store** | Progress logs, achievement records, raw session data |
-
-> 📐 See the full detailed architecture in [`docs/architecture.md`](docs/architecture.md)
+> 📐 Full architecture details: [`docs/architecture.md`](docs/architecture.md)
 
 ---
 
@@ -175,11 +159,7 @@ Step 6 → The user sees visible progress
 
 > **This section is the heart of what makes Voxaria different.**
 
-Most AI experiences start fresh every session. Voxaria doesn't.
-
-### Why IQ Memory Matters
-
-Rehabilitation is a long journey. A system that forgets you every session is not a rehabilitation partner — it's a vending machine. **Microsoft Foundry IQ memory changes that.**
+Most AI experiences start fresh every session. **Voxaria doesn't.**
 
 ### What Voxaria Remembers
 
@@ -191,14 +171,6 @@ Rehabilitation is a long journey. A system that forgets you every session is not
 | **Progress Milestones** | "You are Level 4 — The Voice Seeker. You have reclaimed 47 words." |
 | **Agent Decisions** | "Quest Agent chose easier quests after two difficult sessions." |
 | **Narrative State** | "The Crystal Caves are unlocked. The Shadow Merchant remembers you." |
-
-### How Memory Improves the Experience
-
-- **Continuity** — Users return to exactly where they left off, emotionally and narratively
-- **Personalization** — Agents adapt tone, pace, and content based on stored preferences
-- **Rehabilitation efficacy** — Consistent AI partners are more effective than stateless tools
-- **Emotional trust** — Users engage more deeply when the system clearly remembers them
-- **Adaptive difficulty** — Memory of past performance directly informs future challenge level
 
 ### Why Judges Should Care
 
@@ -212,15 +184,15 @@ Foundry IQ memory is not a feature bolted on at the end. It is the **architectur
 
 GitHub Copilot was a core development accelerator throughout Voxaria's build:
 
-- **Agent architecture generation** — Scaffolded multi-agent orchestration patterns, agent base classes, and dispatch logic
-- **Backend API development** — FastAPI route generation, authentication middleware, and session management boilerplate
-- **UI implementation** — React component generation, quest screen layouts, chat interface, and accessibility controls
-- **Documentation** — Architecture diagrams, agent design descriptions, and accessibility guidelines
-- **Debugging workflows** — Identifying async handling issues, memory race conditions, and agent response delays
-- **Refactoring support** — Reorganizing agent logic, improving separation of concerns, and cleaning up prompt templates
-- **Prompt improvement for demo quality** — Iterating on agent system prompts to improve narrative quality, emotional tone, and accessibility adaptability
+- **Agent architecture generation** — Scaffolded multi-agent orchestration patterns and agent base classes
+- **Backend API development** — FastAPI route generation, session management, WebSocket streaming
+- **UI implementation** — All 6 screens, chat interface, accessibility controls, voice input
+- **Documentation** — Architecture diagrams, agent design, accessibility guidelines
+- **Debugging workflows** — Async handling issues, memory race conditions, agent response ordering
+- **Refactoring support** — Agent concern separation, prompt template optimization
+- **Prompt improvement** — Iterating on agent personas and narrative quality
 
-> 📁 See all internal Copilot prompts used: [`prompts/copilot-prompts.md`](prompts/copilot-prompts.md)
+> 📁 See all internal Copilot prompts: [`prompts/copilot-prompts.md`](prompts/copilot-prompts.md)
 
 ---
 
@@ -228,43 +200,28 @@ GitHub Copilot was a core development accelerator throughout Voxaria's build:
 
 ### 2-Minute Judge Experience
 
-> In two minutes, a judge will see:
+| Time | What Happens |
+|------|-------------|
+| `0:00 – 0:20` | Home screen loads — Foundry IQ memory visible immediately (name, level, last quest) |
+| `0:20 – 0:45` | Quest selection — AI-recommended quest with memory-aware reasoning |
+| `0:45 – 1:15` | Agent chat — Quest, Coach, and Memory agents respond with visible role indicators |
+| `1:15 – 1:40` | Progress dashboard — XP, accuracy trend chart, milestones, IQ memory panel |
+| `1:40 – 2:00` | Victory screen — narrative completion, coach recall from past sessions, memory saved |
 
-| Minute | What Happens |
-|--------|-------------|
-| `0:00 – 0:20` | Home screen loads. Voxaria's world is immediately visible. The user's name, level, and last quest appear — pulled from Foundry IQ memory. |
-| `0:20 – 0:45` | Quest selection. The AI recommends the next quest based on session history. The quest card expands with narrative context. |
-| `0:45 – 1:15` | Agent chat begins. The Quest Agent speaks in character. The Coach Agent offers encouragement. The memory layer is visibly active. |
-| `1:15 – 1:40` | Progress dashboard. XP earned. Milestones marked. The user's story arc is shown in visual form. |
-| `1:40 – 2:00` | Victory screen. The narrative completes. Memory is saved. The world acknowledges the user's return — and promises to remember them next time. |
-
-### Screenshots
-
-> *(Replace placeholders with actual screenshots once the frontend is live)*
-
-- `screenshots/01-home.png` — Landing screen with Foundry IQ context loaded
-- `screenshots/02-quest-select.png` — Quest selection with AI recommendation overlay
-- `screenshots/03-agent-chat.png` — Live multi-agent dialogue with role indicators
-- `screenshots/04-memory-progress.png` — Memory dashboard showing stored context
-- `screenshots/05-accessibility.png` — Accessibility panel with voice, contrast, and navigation options
-- `screenshots/06-final-victory.png` — Quest victory screen with narrative completion
+> 📋 Full demo plan: [`docs/demo-flow.md`](docs/demo-flow.md)
 
 ---
 
 ## 🏆 Why Voxaria Stands Out
 
-Voxaria is **not a chatbot**. It is not an AI coach. It is not a gamified to-do list.
-
-It is a living fantasy world where:
-
 | Dimension | What Voxaria Does |
 |-----------|------------------|
 | 🌍 **World-Building** | Every interaction has narrative consequence — the world changes as the user progresses |
-| 🤖 **Multi-Agent Intelligence** | Four specialized agents collaborate in real-time with distinct roles and shared memory |
-| ♿ **Accessibility Impact** | Voice, contrast, cognitive load, and keyboard support are core — not add-ons |
-| 🧠 **Memory-Driven Continuity** | Microsoft Foundry IQ makes every session feel like the next chapter of a personal story |
-| ❤️ **Emotional Engagement** | Users invest in their character, their quests, and their recovery simultaneously |
-| 📸 **Demo Value** | The product is visually compelling and tells its own story in under two minutes |
+| 🤖 **Multi-Agent Intelligence** | Four specialized agents collaborate in real-time with distinct roles |
+| ♿ **Accessibility Impact** | Voice, contrast, cognitive load, keyboard — core, not add-ons |
+| 🧠 **Memory-Driven Continuity** | Foundry IQ makes every session feel like the next chapter of a personal story |
+| ❤️ **Emotional Engagement** | Users invest in their character, quests, and recovery simultaneously |
+| 📸 **Demo Value** | Visually compelling — tells its own story in under two minutes |
 
 ---
 
@@ -272,79 +229,82 @@ It is a living fantasy world where:
 
 ```
 Voxaria/
-├── README.md                    ← You are here
-├── LICENSE                      ← MIT License
+├── README.md                         ← You are here
+├── LICENSE                           ← MIT License
 ├── .gitignore
 ├── docs/
-│   ├── architecture.md          ← Full system architecture
-│   ├── agent-design.md          ← Agent roles and collaboration
-│   ├── accessibility.md         ← Inclusive design documentation
-│   ├── iq-memory.md             ← Microsoft Foundry IQ integration
-│   └── demo-flow.md             ← 2-minute judge demo plan
-├── screenshots/
-│   ├── 01-home.png
-│   ├── 02-quest-select.png
-│   ├── 03-agent-chat.png
-│   ├── 04-memory-progress.png
-│   ├── 05-accessibility.png
-│   └── 06-final-victory.png
+│   ├── architecture.md               ← Full system architecture
+│   ├── agent-design.md               ← Agent roles and collaboration
+│   ├── accessibility.md              ← Inclusive design documentation
+│   ├── iq-memory.md                  ← Microsoft Foundry IQ integration
+│   └── demo-flow.md                  ← 2-minute judge demo plan
+├── screenshots/                      ← 6 demo screenshots
 ├── demo-video/
-│   └── demo-link.txt            ← Video demo link
-├── frontend/                    ← React / Next.js application
-├── backend/                     ← FastAPI backend server
-├── agents/                      ← Multi-agent system code
-├── assets/                      ← Fonts, icons, images
+│   └── demo-link.txt                 ← Video demo link
+├── frontend/
+│   ├── index.html                    ← ✅ COMPLETE WORKING UI (all 6 screens)
+│   └── README.md
+├── backend/
+│   ├── main.py                       ← ✅ COMPLETE FastAPI backend (all routes)
+│   ├── requirements.txt
+│   └── README.md
+├── agents/
+│   ├── __init__.py
+│   ├── base_agent.py                 ← ✅ Abstract agent base class
+│   ├── quest_agent.py                ← ✅ Quest Agent (narrative + challenges)
+│   ├── coach_agent.py                ← ✅ Coach Agent (motivation + emotion)
+│   ├── accessibility_agent.py        ← ✅ Accessibility Agent (inclusion)
+│   ├── memory_agent.py               ← ✅ Memory Agent (Foundry IQ R/W)
+│   ├── orchestrator.py               ← ✅ Agent Orchestrator (dispatch + merge)
+│   ├── requirements.txt
+│   └── README.md
+├── assets/
+│   └── README.md
 └── prompts/
-    └── copilot-prompts.md       ← GitHub Copilot development prompts
+    └── copilot-prompts.md            ← GitHub Copilot dev prompts
 ```
 
 ---
 
-## 🚀 Setup
+## 🚀 Quick Start
 
-### Prerequisites
+### ▶ Run the Frontend (Zero Setup)
 
-```bash
-Node.js >= 18
-Python >= 3.10
-PostgreSQL >= 14
-Redis >= 7
-Microsoft Foundry IQ API credentials
-```
-
-### Frontend
+Just open the file directly in your browser:
 
 ```bash
+# Option 1: Open directly
+start frontend/index.html
+
+# Option 2: Simple HTTP server (recommended)
 cd frontend
-npm install
-npm run dev
-# Runs on http://localhost:3000
+python -m http.server 3000
+# Then open: http://localhost:3000
 ```
 
-### Backend
+### ▶ Run the Backend
 
 ```bash
 cd backend
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # Mac/Linux
 pip install -r requirements.txt
 uvicorn main:app --reload
-# Runs on http://localhost:8000
+# API runs at: http://localhost:8000
+# API docs at: http://localhost:8000/docs
 ```
 
-### Agents
+### Prerequisites
 
-```bash
-cd agents
-pip install -r requirements.txt
-python orchestrator.py
-# Connects to backend via internal WebSocket
+```
+Python 3.10+          (for backend + agents)
+Any modern browser    (for frontend — no build step needed)
 ```
 
-### Environment Variables
+### Environment Variables (Optional — for full stack)
 
 ```env
-# .env
 FOUNDRY_IQ_API_KEY=your_foundry_iq_key
 DATABASE_URL=postgresql://user:password@localhost:5432/voxaria
 REDIS_URL=redis://localhost:6379
@@ -358,12 +318,12 @@ SECRET_KEY=your_jwt_secret
 
 | Roadmap Item | Description |
 |--------------|-------------|
-| 🗺️ **Richer Quests** | Expanded quest library with branching narrative trees and co-op quest modes |
-| 🧙 **More Agent Personalities** | Domain-specific agents for speech therapy, motor rehabilitation, and cognitive training |
-| 🌐 **Multilingual Accessibility** | Full support for non-English users with culturally adapted quest narratives |
-| 📊 **Analytics Dashboard** | Clinician-facing dashboard for therapist oversight and session review |
-| 🧠 **Advanced Memory Personalization** | Deeper Foundry IQ integration with emotional arc modeling and predictive recommendations |
-| 📱 **Mobile-First Experience** | Native iOS/Android applications with offline quest support and voice-first interaction |
+| 🗺️ **Richer Quests** | Expanded quest library with branching narrative trees |
+| 🧙 **More Agent Personalities** | Speech therapy, motor rehabilitation, and cognitive training agents |
+| 🌐 **Multilingual Accessibility** | Full support for non-English users |
+| 📊 **Analytics Dashboard** | Clinician-facing dashboard for therapist oversight |
+| 🧠 **Advanced Memory** | Emotional arc modeling and predictive recommendations |
+| 📱 **Mobile-First** | Native iOS/Android with offline quest support |
 
 ---
 
