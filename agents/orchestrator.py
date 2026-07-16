@@ -1,14 +1,22 @@
 """
 Voxaria — Agent Orchestrator
 Routes user intent to the correct agents, runs them in parallel,
-merges responses, and triggers memory writes.
+merges responses, triggers memory writes, and surfaces physics_params
+to the frontend's Matter.js layer.
+
+Physics flow:
+  1. QuestAgent.get_opening()  →  includes physics_params
+  2. Orchestrator merges physics_params into the session response
+  3. Frontend reads physics_params from the /api/session/start response
+  4. Matter.js layer initialises the correct physics engine mode
+  5. On each /api/chat response, updated physics_score is echoed back
 """
 
 import asyncio
-from typing import Any, Dict, List, Optional
 import logging
+from typing import Any, Dict, List, Optional
 
-from .quest_agent import QuestAgent
+from .quest_agent import QuestAgent, get_available_quests
 from .coach_agent import CoachAgent
 from .accessibility_agent import AccessibilityAgent
 from .memory_agent import MemoryAgent
@@ -16,12 +24,28 @@ from .memory_agent import MemoryAgent
 logger = logging.getLogger(__name__)
 
 
-# ─── INTENT CLASSIFICATION ───
+# ─── INTENT CLASSIFICATION ─────────────────────────────────────────────────────
+
 INTENT_PATTERNS = {
-    "struggle": ["help", "hard", "can't", "difficult", "struggling", "don't understand", "repeat", "again", "confused", "tired"],
-    "accessibility": ["bigger", "font", "contrast", "can't see", "too fast", "slow down", "voice input", "screen reader"],
-    "memory": ["remember", "last time", "history", "progress", "what did i", "what have i"],
-    "quest": [],  # default — everything else goes to quest
+    "struggle": [
+        "help", "hard", "can't", "difficult", "struggling",
+        "don't understand", "repeat", "again", "confused", "tired",
+        "hurts", "can't speak", "voice won't",
+    ],
+    "accessibility": [
+        "bigger", "font", "contrast", "can't see", "too fast",
+        "slow down", "voice input", "screen reader", "high contrast",
+        "large text", "reduce motion",
+    ],
+    "memory": [
+        "remember", "last time", "history", "progress",
+        "what did i", "what have i", "how far", "my record",
+    ],
+    "physics_help": [
+        "physics", "breath", "plosive", "pitch", "rollercoaster",
+        "glider", "ember", "catapult", "fluid", "lumira", "familiar",
+    ],
+    "quest": [],  # default — everything else routes here
 }
 
 
@@ -33,22 +57,26 @@ def classify_intent(message: str) -> str:
     return "quest"
 
 
+# ─── ORCHESTRATOR ─────────────────────────────────────────────────────────────
+
 class AgentOrchestrator:
     """
     The Agent Orchestrator coordinates all four Voxaria agents.
 
     Responsibilities:
     1. Classify user intent
-    2. Dispatch to the appropriate agent(s)
-    3. Support parallel agent execution (asyncio.gather)
-    4. Merge responses into a single coherent output
+    2. Dispatch to appropriate agent(s) in parallel
+    3. Merge responses into a single coherent output
+    4. Surface physics_params from QuestAgent in every session response
     5. Trigger Memory Agent write after every interaction
+    6. Track act progression and unlock state
     """
 
     def __init__(self, user_id: str, memory_context: Optional[Dict[str, Any]] = None):
         self.user_id = user_id
+        self.memory_context = memory_context or {}
 
-        # Initialize agents
+        # Initialise all agents
         self.memory_agent = MemoryAgent(memory_context)
         self.quest_agent = QuestAgent(memory_context)
         self.coach_agent = CoachAgent(memory_context)
@@ -60,192 +88,199 @@ class AgentOrchestrator:
             self.accessibility_agent,
         ]
 
-        logger.info(f"[Orchestrator] Initialized for user {user_id}")
+        # Session state
+        self._current_quest_id: Optional[str] = None
+        self._current_challenge: int = 0
+        self._physics_score: int = 0
+        self._lumira_mood: int = 0  # 0-100
 
-    async def initialize_session(self, quest_id: str) -> List[Dict[str, Any]]:
+        logger.info("[Orchestrator] Initialised for user %s", user_id)
+
+    # ── Session start ──────────────────────────────────────────────────────────
+
+    async def initialize_session(self, quest_id: str) -> Dict[str, Any]:
         """
         Prepare all agents for a new quest session.
-        Fetches memory, distributes to agents, returns opening messages.
+        Returns opening messages + physics_params the frontend consumes.
         """
-        # Fetch memory (in production: from Foundry IQ)
+        self._current_quest_id = quest_id
+        self._current_challenge = 0
+        self._physics_score = 0
+
+        # Fetch + distribute memory
         context = await self.memory_agent.fetch_context(self.user_id)
         self.memory_agent.distribute_to_agents(self._all_agents)
         self.memory_agent.log_quest_start(quest_id)
 
-        # Build opening messages from Quest + Coach + Memory agents
-        quest_opening = self.quest_agent.get_opening(quest_id)
-        coach_msg = await self.coach_agent.safe_run("session_start", {"quest_id": quest_id, "type": "opening"})
-
-        messages = [
-            {
-                "agent": "Quest Agent",
-                "role": "quest",
-                "icon": "🗺️",
-                "text": quest_opening,
-                "style": "narrative",
-                "source": "quest_agent"
-            },
-            {
-                "agent": "Coach Agent",
-                "role": "coach",
-                "icon": "💪",
-                "text": coach_msg["text"],
-                "style": "motivational",
-                "source": "coach_agent"
-            },
-            {
-                "agent": "Memory Agent",
-                "role": "memory",
-                "icon": "🧠",
-                "text": f"IQ Memory loaded · {self.memory_agent._get_user_name()} · Last mood: {self.memory_agent._get_mood()} · Pace: {self.memory_agent._get_pace()}",
-                "style": "system",
-                "source": "memory_agent"
-            }
-        ]
-        return messages
-
-    async def process(
-        self,
-        user_message: str,
-        session_context: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        """
-        Main orchestration method. Processes a user message through all relevant agents.
-
-        Returns:
-        {
-            "intent": str,
-            "agent_responses": [...],
-            "primary_response": str,
-            "next_challenge": str | None,
-            "quest_complete": bool,
-            "xp_earned": int
-        }
-        """
-        intent = classify_intent(user_message)
-        logger.info(f"[Orchestrator] Intent classified as: {intent}")
-
-        challenge_idx = session_context.get("challenge_index", 0)
-        quest_id = session_context.get("quest_id", "crystal-caves")
-
-        # ─── SELECT AGENTS BASED ON INTENT ───
-        if intent == "struggle":
-            agent_tasks = [
-                self.coach_agent.safe_run(user_message, session_context),
-                self.quest_agent.safe_run(user_message, session_context),
-                self.accessibility_agent.safe_run(user_message, session_context),
-                self.memory_agent.safe_run(user_message, session_context),
-            ]
-        elif intent == "accessibility":
-            agent_tasks = [
-                self.accessibility_agent.safe_run(user_message, session_context),
-                self.coach_agent.safe_run(user_message, session_context),
-                self.memory_agent.safe_run(user_message, session_context),
-            ]
-        elif intent == "memory":
-            human_ctx = self.memory_agent.get_human_readable_context()
-            summary = " · ".join(f"{k}: {v}" for k, v in list(human_ctx.items())[:5])
-            return {
-                "intent": intent,
-                "agent_responses": [{
-                    "agent": "Memory Agent", "role": "memory", "icon": "🧠",
-                    "text": f"Here is what I remember about your journey: {summary}",
-                    "style": "system"
-                }],
-                "primary_response": summary,
-                "next_challenge": None,
-                "quest_complete": False,
-                "xp_earned": 0
-            }
-        else:
-            # Standard quest interaction — Quest + Coach + Memory
-            agent_tasks = [
-                self.quest_agent.safe_run(user_message, session_context),
-                self.coach_agent.safe_run(user_message, session_context),
-                self.memory_agent.safe_run(user_message, session_context),
-            ]
-
-        # ─── PARALLEL AGENT EXECUTION ───
-        agent_results = await asyncio.gather(*agent_tasks, return_exceptions=True)
-        agent_responses = []
-        for result in agent_results:
-            if isinstance(result, Exception):
-                logger.error(f"[Orchestrator] Agent error: {result}")
-                continue
-            agent_responses.append({
-                "agent": result["agent"],
-                "role": result["role"],
-                "icon": result["icon"],
-                "text": result["text"],
-                "style": self._role_to_style(result["role"])
-            })
-
-        # ─── DETERMINE QUEST STATE ───
-        quest_challenges = session_context.get("total_challenges", 3)
-        next_challenge_idx = challenge_idx + 1
-        quest_complete = next_challenge_idx >= quest_challenges
-
-        next_challenge = None
-        if not quest_complete:
-            next_challenge = self.quest_agent.get_challenge(quest_id, next_challenge_idx)
-
-        xp_earned = 0
-        if quest_complete:
-            xp_reward = session_context.get("xp_reward", 80)
-            xp_earned = xp_reward
-            self.memory_agent.log_quest_complete(quest_id, xp_earned)
-            # Add victory messages
-            agent_responses.append({
-                "agent": "Quest Agent", "role": "quest", "icon": "🗺️",
-                "text": self.quest_agent.get_victory(quest_id),
-                "style": "narrative"
-            })
-            closing = self.coach_agent.generate_closing(quest_id, session_context)
-            agent_responses.append({
-                "agent": "Coach Agent", "role": "coach", "icon": "💪",
-                "text": closing, "style": "motivational"
-            })
-        else:
-            self.memory_agent.log_challenge_complete(quest_id, challenge_idx)
-
-        # ─── ASYNC MEMORY WRITE (non-blocking) ───
-        asyncio.create_task(
-            self.memory_agent.write_session(self.user_id, {
-                "last_quest": quest_id,
-                "challenge_progress": next_challenge_idx,
-                "quest_complete": quest_complete,
-                "xp_earned": xp_earned,
-            })
+        # Gather opening responses from quest + coach in parallel
+        quest_opening, coach_msg = await asyncio.gather(
+            asyncio.coroutine(lambda: self.quest_agent.get_opening(quest_id))(),
+            self.coach_agent.get_session_opening(quest_id),
         )
 
-        primary = next(
-            (r["text"] for r in agent_responses if r["role"] == "quest"),
-            agent_responses[0]["text"] if agent_responses else "Continue your journey."
-        )
+        # Memory context panel for frontend sidebar
+        memory_panel = await self.memory_agent.get_context_panel(self.user_id)
+
+        # First challenge
+        first_challenge = self.quest_agent.get_challenge(quest_id, 0)
 
         return {
-            "intent": intent,
-            "agent_responses": agent_responses,
-            "primary_response": primary,
+            "session_started": True,
+            "quest_id": quest_id,
+            "physics_params": quest_opening.get("physics_params"),
+            "physics_profile": quest_opening.get("physics_profile", "breath"),
+            "messages": [
+                quest_opening,
+                coach_msg,
+                {
+                    "type": "memory_recall",
+                    "agent": "memory",
+                    "text": memory_panel.get("recall_text", "Your chronicle is restored."),
+                    "panel": memory_panel,
+                },
+                first_challenge,
+            ],
+            "memory_context": memory_panel,
+            "challenge_total": 3,
+            "lumira_mood": self._lumira_mood,
+        }
+
+    # ── Chat turn ─────────────────────────────────────────────────────────────
+
+    async def handle_message(
+        self,
+        message: str,
+        physics_score: int = 0,
+        amplitude: float = 0.0,
+    ) -> Dict[str, Any]:
+        """
+        Process one user message turn. Returns merged agent responses.
+        physics_score and amplitude are passed from the frontend mic input.
+        """
+        intent = classify_intent(message)
+        self._physics_score = physics_score
+
+        # Update Lumira mood based on interaction quality
+        self._lumira_mood = min(100, self._lumira_mood + self._lumira_delta(physics_score, amplitude))
+
+        context = {
+            "quest_id": self._current_quest_id,
+            "challenge_index": self._current_challenge,
+            "physics_score": physics_score,
+            "amplitude": amplitude,
+            "lumira_mood": self._lumira_mood,
+        }
+
+        # Dispatch agents based on intent
+        if intent == "struggle":
+            responses = await asyncio.gather(
+                self.quest_agent.respond(message, context),
+                self.coach_agent.respond_to_struggle(message, context),
+                self.accessibility_agent.respond(message, context),
+            )
+        elif intent == "accessibility":
+            responses = await asyncio.gather(
+                self.accessibility_agent.respond(message, context),
+                self.coach_agent.respond(message, context),
+            )
+        elif intent == "memory":
+            responses = await asyncio.gather(
+                self.memory_agent.respond(message, context),
+                self.quest_agent.respond(message, context),
+            )
+        elif intent == "physics_help":
+            responses = [await self._physics_help_response()]
+        else:
+            # Default: quest + coach
+            responses = await asyncio.gather(
+                self.quest_agent.respond(message, context),
+                self.coach_agent.respond(message, context),
+            )
+
+        # Advance challenge
+        challenge_complete = self._current_challenge < 3
+        self._current_challenge = min(3, self._current_challenge + 1)
+        is_quest_complete = self._current_challenge >= 3
+
+        # Fetch next challenge if not done
+        next_challenge = None
+        if not is_quest_complete:
+            next_challenge = self.quest_agent.get_challenge(
+                self._current_quest_id, self._current_challenge
+            )
+
+        # Victory if complete
+        victory = None
+        if is_quest_complete:
+            victory = self.quest_agent.get_victory(self._current_quest_id)
+            await self.memory_agent.log_quest_complete(
+                self._current_quest_id, physics_score, self._lumira_mood
+            )
+
+        # Write memory
+        await self.memory_agent.write(self.user_id, {
+            "last_message": message,
+            "challenge": self._current_challenge,
+            "physics_score": physics_score,
+            "lumira_mood": self._lumira_mood,
+        })
+
+        return {
+            "messages": [r for r in responses if r],
             "next_challenge": next_challenge,
-            "next_challenge_index": next_challenge_idx,
-            "quest_complete": quest_complete,
-            "xp_earned": xp_earned,
-            "memory_saved": True
+            "is_quest_complete": is_quest_complete,
+            "victory": victory,
+            "physics_params": (
+                self.quest_agent.get_challenge(
+                    self._current_quest_id, self._current_challenge
+                ).get("physics_params") if not is_quest_complete else None
+            ),
+            "physics_score": self._physics_score,
+            "lumira_mood": self._lumira_mood,
+            "lumira_state": self._lumira_state_label(),
         }
 
-    def _role_to_style(self, role: str) -> str:
-        styles = {
-            "quest": "narrative",
-            "coach": "motivational",
-            "access": "system",
-            "memory": "system"
+    # ── Quest list ────────────────────────────────────────────────────────────
+
+    def get_quest_list(self) -> Dict[str, Any]:
+        """Return available quests organised by act with lock status."""
+        completed = self.memory_context.get("completed_quests", [])
+        return {
+            "quests_by_act": get_available_quests(completed),
+            "lumira_mood": self._lumira_mood,
         }
-        return styles.get(role, "default")
 
-    def get_memory_summary(self) -> Dict[str, str]:
-        """Return human-readable memory context for the UI memory panel."""
-        return self.memory_agent.get_human_readable_context()
+    # ── Helpers ───────────────────────────────────────────────────────────────
 
-    def __repr__(self):
-        return f"<AgentOrchestrator user={self.user_id}>"
+    def _lumira_delta(self, physics_score: int, amplitude: float) -> int:
+        """Calculate how much Lumira's mood improves per interaction."""
+        delta = 5
+        if physics_score > 50:
+            delta += 8
+        if amplitude > 0.3:
+            delta += 5
+        return delta
+
+    def _lumira_state_label(self) -> str:
+        if self._lumira_mood < 25:
+            return "cautious"
+        elif self._lumira_mood < 50:
+            return "curious"
+        elif self._lumira_mood < 75:
+            return "joyful"
+        return "radiant"
+
+    async def _physics_help_response(self) -> Dict[str, Any]:
+        return {
+            "type": "physics_help",
+            "agent": "quest",
+            "text": (
+                "The Voice Physics Engine translates your voice directly into force. "
+                "🌬️ Breath sustain → wind that moves gliders. "
+                "💥 Plosive bursts (P, B, T, K) → catapult impulses. "
+                "🎢 Pitch variation → builds the rollercoaster track. "
+                "✨ Steady breathing → controls the calm-down fluid sim. "
+                "Lumira's mood reflects your overall performance across all systems."
+            ),
+            "physics_params": None,
+        }
