@@ -51,27 +51,27 @@ The Quest Agent has surfaced a **recommended quest**:
 
 ---
 
-### Minute 0:45 – 1:15 | Agent Chat — Multiple Voices, One Goal
+### Minute 0:45 – 1:25 | Physics-Driven Rehabilitation Gameplay
 
 **What to show:**
-Enter the quest. The agent chat interface opens.
+Enter the "Crystal Caves" quest. The agent chat interface opens alongside the **Matter.js Physics Canvas**.
 
-Show three rapid exchanges:
-1. **Quest Agent** (in character): *"The caves echo with the voices of those who came before. Speak the first word, and the darkness retreats."*
-2. **User responds** (voice input shown) — microphone animation active
-3. **Coach Agent** interjects: *"Beautifully done. The caves heard you. One more like that."*
+Show three distinct physics mechanics:
+1. **Breath Glider (0:45 - 1:00)**: Show the "Crystal Caves" breath challenge. The user sustains a vowel into the mic. The Web Audio API reads the amplitude, converting it into wind force that pushes a glowing ember across the screen.
+2. **Plosive Catapult (1:00 - 1:15)**: Switch to "The Shadow Market". The user speaks sharp consonants (P, B, T, K). The audio processor detects audio impulses (spikes in amplitude), firing a catapult to shatter silence barricades.
+3. **Pitch Rollercoaster (1:15 - 1:25)**: Switch to "Mirror Valley". The user speaks with rising and falling intonation. The pitch tracking algorithm maps vocal frequency to the height of a rollercoaster track, visualizing prosody.
 
-Toggle the **Agent Role Indicator** — labels show which agent is speaking and why.
+Toggle the **Agent Role Indicator** — labels show the Quest Agent narrating and the Coach Agent encouraging based on live physics scores.
 
 **What judges will notice:**
-> Multiple agents are collaborating in real time with distinct personalities and roles.
+> The rehabilitation exercises aren't hidden behind a clinical UI. They are the core gameplay loops, powered by real-time audio physics.
 
 **Talking point:**
-> "This is not one AI pretending to have multiple personalities. These are genuinely separate agents — Quest, Coach, and Accessibility — coordinated by an orchestrator that routes intent and merges responses."
+> "This isn't a mock-up. The Web Audio API is live-feeding amplitude and pitch data directly into a Matter.js physics engine. The user's breath literally becomes wind. Their plosives become kinetic impacts. This is visceral, visible rehabilitation."
 
 ---
 
-### Minute 1:15 – 1:40 | Progress Dashboard — Memory Made Visible
+### Minute 1:25 – 1:40 | Progress Dashboard — Memory Made Visible
 
 **What to show:**
 Navigate to the Progress Dashboard.
@@ -91,19 +91,19 @@ Display:
 
 ---
 
-### Minute 1:40 – 2:00 | Victory — The World Acknowledges
+### Minute 1:40 – 2:00 | Victory & Companion Reaction
 
 **What to show:**
 Complete a short quest challenge. Display the Victory Screen.
 
 - Narrative victory text from Quest Agent: *"The Crystal Caves are yours, Voice Seeker. The shadow retreated before your words."*
-- XP gained: +80
+- XP gained: +80, Physics Score: A+
 - New world area unlocked: *"The Echoing Peaks — now accessible"*
 - Coach Agent closing message: *"Three sessions ago, this quest felt impossible. Look at you now."*
-- Memory save indicator: *"Your journey has been remembered."*
+- **Lumira (The Familiar)**: The companion sprite reacts to the high physics score, shifting from 'Cautious' to 'Joyful' and doing a celebratory animation.
 
 **What judges will notice:**
-> The experience closes with emotional resonance, real progress, and a promise of continuity. The world acknowledged the user's effort in a way that feels earned.
+> The experience closes with emotional resonance, real progress, and a reactive companion. The world acknowledged the user's effort in a way that feels earned.
 
 **Talking point:**
 > "The Coach Agent's final message was generated using session history. It knows what three sessions ago looked like. That is memory-driven rehabilitation design."
@@ -115,6 +115,7 @@ Complete a short quest challenge. Display the Victory Screen.
 | Screen | Why It Lands |
 |--------|-------------|
 | **Home screen with memory loaded** | Instant differentiation — judges see Foundry IQ in 5 seconds |
+| **Physics-driven Gameplay** | Shows the core innovation: turning clinical vocal exercises into visceral physics mechanics |
 | **Agent chat with role indicators** | Multi-agent intelligence made visible and understandable |
 | **Progress dashboard with memory panel** | Trust, transparency, and real rehabilitation data in one view |
 | **Victory screen with Coach Agent recall** | Emotional resonance — the AI remembers. The user feels seen. |

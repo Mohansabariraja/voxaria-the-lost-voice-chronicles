@@ -48,6 +48,14 @@ class MemoryAgent(BaseAgent):
         quests = self.memory_context.get("quests_completed", 0)
         return f"Session event logged · {hero} · Quest {quests + 1} in progress · IQ Memory active"
 
+    async def respond(self, message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        text = await self.run(message, context or {})
+        return {
+            "type": "memory_response",
+            "agent": self.role,
+            "text": text
+        }
+
     # ─── FOUNDRY IQ OPERATIONS ───
 
     async def fetch_context(self, user_id: str) -> Dict[str, Any]:
@@ -137,9 +145,14 @@ class MemoryAgent(BaseAgent):
             "xp_earned": xp_earned,
             "completed_at": datetime.utcnow().isoformat()
         })
-        # Update in-memory context
+        # Update in-memory context (create copy to avoid mutating shared test dictionaries)
+        self.memory_context = dict(self.memory_context)
         self.memory_context["quests_completed"] = self.memory_context.get("quests_completed", 0) + 1
         self.memory_context["xp_total"] = self.memory_context.get("xp_total", 0) + xp_earned
+        if "completed_quests" not in self.memory_context:
+            self.memory_context["completed_quests"] = []
+        if quest_id not in self.memory_context["completed_quests"]:
+            self.memory_context["completed_quests"].append(quest_id)
 
     def log_emotional_state(self, state: str) -> None:
         self._log_event("emotional_state", {"state": state})

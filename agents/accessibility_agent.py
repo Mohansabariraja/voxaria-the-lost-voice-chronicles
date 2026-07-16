@@ -3,7 +3,7 @@ Voxaria — Accessibility Agent
 Inclusion Guardian: adapts interface and responses for accessibility needs.
 """
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 from .base_agent import BaseAgent
 import re
 
@@ -104,7 +104,15 @@ class AccessibilityAgent(BaseAgent):
             active.append("large text")
         if active:
             return f"Accessibility active: {', '.join(active)} · Session preferences loaded from IQ Memory."
-        return "Accessibility Guardian active · Monitoring session for accessibility needs."
+        return "The UI has been stabilized for your comfort."
+
+    async def respond(self, message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        text = await self.run(message, context or {})
+        return {
+            "type": "access_response",
+            "agent": self.role,
+            "text": text
+        }
 
     def simplify_text(self, text: str) -> str:
         """Reduce reading level of a given text block."""

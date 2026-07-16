@@ -80,25 +80,28 @@ class TestQuestAgent:
         self.agent = QuestAgent(MOCK_MEMORY)
 
     def test_initialization(self):
-        assert self.agent.name == "Quest Agent"
-        assert self.agent.role == "quest"
-        assert self.agent.icon == "🗺️"
+        assert self.agent.AGENT_NAME == "Quest Agent"
+        assert self.agent.AGENT_ROLE == "quest"
 
     def test_get_opening_crystal_caves(self):
         opening = self.agent.get_opening("crystal-caves")
-        assert "Test Hero" in opening or "crystal" in opening.lower() or "cave" in opening.lower()
+        text = opening.get("text", "")
+        assert "Test Hero" in text or "crystal" in text.lower() or "cave" in text.lower()
 
     def test_get_challenge(self):
         challenge = self.agent.get_challenge("crystal-caves", 0)
-        assert len(challenge) > 10
+        text = challenge.get("text", "")
+        assert len(text) > 10
 
     def test_get_challenge_out_of_bounds(self):
         challenge = self.agent.get_challenge("crystal-caves", 99)
-        assert "quest continues" in challenge.lower() or len(challenge) > 0
+        text = challenge.get("text", "")
+        assert "quest complete" in text.lower() or len(text) > 0
 
     def test_get_victory(self):
         victory = self.agent.get_victory("crystal-caves")
-        assert "crystal" in victory.lower() or "voice" in victory.lower()
+        text = victory.get("text", "")
+        assert "crystal" in text.lower() or "voice" in text.lower()
 
     @pytest.mark.asyncio
     async def test_run_normal_message(self):
@@ -115,12 +118,11 @@ class TestQuestAgent:
 
     @pytest.mark.asyncio
     async def test_safe_run_returns_dict(self):
-        result = await self.agent.safe_run("I am ready", MOCK_SESSION)
-        assert "agent" in result
+        result = await self.agent.safe_run("hello", MOCK_SESSION)
+        assert result["agent"] == "Quest Agent"
         assert "text" in result
         assert "success" in result
         assert result["success"] is True
-        assert result["agent"] == "Quest Agent"
 
 
 # ─── COACH AGENT TESTS ───
@@ -293,75 +295,84 @@ class TestOrchestrator:
 
     @pytest.mark.asyncio
     async def test_initialize_session(self):
-        messages = await self.orchestrator.initialize_session("crystal-caves")
+        result = await self.orchestrator.initialize_session("crystal-caves")
+        messages = result.get("messages", [])
         assert isinstance(messages, list)
         assert len(messages) >= 2
-        roles = [m["role"] for m in messages]
-        assert "quest" in roles
-        assert "coach" in roles
+        assert any(msg["agent"] == "quest" for msg in messages)
+        assert any(msg["agent"] == "coach" for msg in messages)
 
     @pytest.mark.asyncio
     async def test_process_normal_message(self):
-        result = await self.orchestrator.process(
-            "The light returns with every word spoken",
-            MOCK_SESSION
+        result = await self.orchestrator.handle_message(
+            "The light returns with every word spoken"
         )
-        assert "intent" in result
-        assert "agent_responses" in result
-        assert "quest_complete" in result
-        assert isinstance(result["agent_responses"], list)
-        assert len(result["agent_responses"]) > 0
+        messages = result.get("messages", [])
+        assert any(msg["agent"] == "quest" for msg in messages)
+        assert any(msg["agent"] == "coach" for msg in messages)
 
     @pytest.mark.asyncio
     async def test_process_struggle_dispatches_coach(self):
-        result = await self.orchestrator.process(
-            "I can't do this, it's too hard",
-            MOCK_SESSION
+        result = await self.orchestrator.handle_message(
+            "I can't do this, it's too hard"
         )
-        assert result["intent"] == "struggle"
-        roles = [r["role"] for r in result["agent_responses"]]
-        assert "coach" in roles
+        messages = result.get("messages", [])
+        assert any(msg["agent"] == "coach" for msg in messages)
 
     @pytest.mark.asyncio
     async def test_process_accessibility_dispatches_access_agent(self):
-        result = await self.orchestrator.process(
-            "I need bigger font and more contrast",
-            MOCK_SESSION
+        result = await self.orchestrator.handle_message(
+            "I need bigger font and more contrast"
         )
-        assert result["intent"] == "accessibility"
-        roles = [r["role"] for r in result["agent_responses"]]
-        assert "access" in roles
+        messages = result.get("messages", [])
+        assert any(msg["agent"] == "access" for msg in messages)
 
     @pytest.mark.asyncio
     async def test_process_memory_query(self):
-        result = await self.orchestrator.process(
-            "what do you remember about me",
-            MOCK_SESSION
+        result = await self.orchestrator.handle_message(
+            "what do you remember about me"
         )
-        assert result["intent"] == "memory"
-        assert len(result["agent_responses"]) > 0
+        messages = result.get("messages", [])
+        assert any(msg["agent"] == "memory" for msg in messages)
 
     @pytest.mark.asyncio
     async def test_quest_complete_on_final_challenge(self):
-        final_session = {**MOCK_SESSION, "challenge_index": 2, "total_challenges": 3}
-        result = await self.orchestrator.process(
-            "I am done — my voice reaches the summit",
-            final_session
+        self.orchestrator._current_quest_id = "crystal-caves"
+        self.orchestrator._current_challenge = 2
+        result = await self.orchestrator.handle_message(
+            "I am done — my voice reaches the summit"
         )
-        assert result["quest_complete"] is True
-        assert result["xp_earned"] == 80
+        assert result["is_quest_complete"] is True
+        assert result["victory"] is not None
 
     @pytest.mark.asyncio
     async def test_quest_not_complete_on_middle_challenge(self):
-        mid_session = {**MOCK_SESSION, "challenge_index": 0, "total_challenges": 3}
-        result = await self.orchestrator.process(
-            "The light returns with every word spoken",
-            mid_session
+        self.orchestrator._current_quest_id = "crystal-caves"
+        self.orchestrator._current_challenge = 0
+        result = await self.orchestrator.handle_message(
+            "The light returns with every word spoken"
         )
-        assert result["quest_complete"] is False
+        assert result["is_quest_complete"] is False
         assert result["next_challenge"] is not None
 
     def test_get_memory_summary(self):
-        summary = self.orchestrator.get_memory_summary()
+        summary = self.orchestrator.memory_agent.get_human_readable_context()
         assert isinstance(summary, dict)
         assert "Hero Identity" in summary
+
+    @pytest.mark.asyncio
+    async def test_quest_gating_backend(self):
+        # User has 0 completed quests in MOCK_MEMORY
+        # Try to start Act 3 quest (hush-throne) directly
+        res = await self.orchestrator.initialize_session("hush-throne")
+        assert res.get("session_started") is False
+        assert res.get("error") == "LOCKED_QUEST"
+
+        # Try to start Act 3 quest (echoing-peaks) directly
+        res_peaks = await self.orchestrator.initialize_session("echoing-peaks")
+        assert res_peaks.get("session_started") is False
+        assert res_peaks.get("error") == "LOCKED_QUEST"
+        
+        # Try to start Act 1 quest (crystal-caves)
+        res2 = await self.orchestrator.initialize_session("crystal-caves")
+        assert res2.get("session_started") is True

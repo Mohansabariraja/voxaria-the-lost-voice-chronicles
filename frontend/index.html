@@ -1050,6 +1050,7 @@
           <span class="physics-score" id="physics-score-display" aria-live="polite">Score: 0</span>
         </div>
         <div class="physics-canvas-wrap">
+          <div class="physics-mode-badge" id="physics-mode-badge">MODE: BREATH</div>
           <canvas id="physics-canvas" aria-label="Physics simulation" role="img"></canvas>
         </div>
         <div class="mic-meter-wrap" aria-label="Microphone input level">
@@ -1558,6 +1559,7 @@ function startQuest(questId, physicsMode) {
   document.getElementById('physics-mode-label').textContent = currentQuest.physicsLabel;
   document.getElementById('physics-instruction').textContent = currentQuest.physicsInstruction;
   document.getElementById('physics-score-display').textContent = 'Score: 0';
+  document.getElementById('physics-mode-badge').textContent = `MODE: ${physicsMode}`;
 
   // Render dots
   renderChallengeDots();

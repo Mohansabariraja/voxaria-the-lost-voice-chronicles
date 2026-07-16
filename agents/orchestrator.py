@@ -27,15 +27,15 @@ logger = logging.getLogger(__name__)
 # ─── INTENT CLASSIFICATION ─────────────────────────────────────────────────────
 
 INTENT_PATTERNS = {
-    "struggle": [
-        "help", "hard", "can't", "difficult", "struggling",
-        "don't understand", "repeat", "again", "confused", "tired",
-        "hurts", "can't speak", "voice won't",
-    ],
     "accessibility": [
         "bigger", "font", "contrast", "can't see", "too fast",
         "slow down", "voice input", "screen reader", "high contrast",
         "large text", "reduce motion",
+    ],
+    "struggle": [
+        "help", "hard", "can't", "difficult", "struggling",
+        "don't understand", "repeat", "again", "confused", "tired",
+        "hurts", "can't speak", "voice won't",
     ],
     "memory": [
         "remember", "last time", "history", "progress",
@@ -110,16 +110,31 @@ class AgentOrchestrator:
         # Fetch + distribute memory
         context = await self.memory_agent.fetch_context(self.user_id)
         self.memory_agent.distribute_to_agents(self._all_agents)
+
+        # Enforce server-side quest gating
+        completed = self.memory_agent.memory_context.get("completed_quests", [])
+        available = get_available_quests(completed)
+        is_locked = False
+        for act, quests in available.items():
+            for q in quests:
+                if q["id"] == quest_id and q.get("locked"):
+                    is_locked = True
+        
+        if is_locked:
+            return {
+                "session_started": False,
+                "error": "LOCKED_QUEST",
+                "message": f"Quest {quest_id} is locked. Complete previous acts first."
+            }
+
         self.memory_agent.log_quest_start(quest_id)
 
-        # Gather opening responses from quest + coach in parallel
-        quest_opening, coach_msg = await asyncio.gather(
-            asyncio.coroutine(lambda: self.quest_agent.get_opening(quest_id))(),
-            self.coach_agent.get_session_opening(quest_id),
-        )
+        # Gather opening responses from quest + coach
+        quest_opening = self.quest_agent.get_opening(quest_id)
+        coach_msg = await self.coach_agent.get_session_opening(quest_id)
 
         # Memory context panel for frontend sidebar
-        memory_panel = await self.memory_agent.get_context_panel(self.user_id)
+        memory_panel = self.memory_agent.get_human_readable_context()
 
         # First challenge
         first_challenge = self.quest_agent.get_challenge(quest_id, 0)
@@ -213,12 +228,12 @@ class AgentOrchestrator:
         victory = None
         if is_quest_complete:
             victory = self.quest_agent.get_victory(self._current_quest_id)
-            await self.memory_agent.log_quest_complete(
-                self._current_quest_id, physics_score, self._lumira_mood
+            self.memory_agent.log_quest_complete(
+                self._current_quest_id, victory.get("xp_reward", 100)
             )
 
         # Write memory
-        await self.memory_agent.write(self.user_id, {
+        await self.memory_agent.write_session(self.user_id, {
             "last_message": message,
             "challenge": self._current_challenge,
             "physics_score": physics_score,

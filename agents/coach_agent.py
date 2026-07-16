@@ -3,7 +3,7 @@ Voxaria — Coach Agent
 Motivational Guide: provides encouragement, detects struggle, celebrates milestones.
 """
 
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 from .base_agent import BaseAgent
 
 
@@ -76,6 +76,31 @@ class CoachAgent(BaseAgent):
             return milestone_msg
 
         return self._encouragement()
+
+    async def get_session_opening(self, quest_id: str) -> Dict[str, Any]:
+        """Return the opening message for a new session."""
+        return {
+            "type": "coach_opening",
+            "agent": self.role,
+            "text": "I'm right here with you. Let's find your voice."
+        }
+
+    async def respond_to_struggle(self, message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Return a specific response for struggle intent."""
+        return {
+            "type": "coach_response",
+            "agent": self.role,
+            "text": self._struggle_response()
+        }
+
+    async def respond(self, message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Process message and return structured response."""
+        text = await self.run(message, context or {})
+        return {
+            "type": "coach_response",
+            "agent": self.role,
+            "text": text
+        }
 
     def _encouragement(self) -> str:
         style = self._get_encouragement_style()

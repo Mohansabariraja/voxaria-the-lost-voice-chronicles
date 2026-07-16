@@ -323,6 +323,8 @@ class QuestAgent(BaseAgent):
     - Adapt difficulty and pacing from memory context
     """
 
+    name = "Quest Agent"
+    role = "quest"
     AGENT_NAME = "Quest Agent"
     AGENT_ROLE = "quest"
 
@@ -415,6 +417,13 @@ class QuestAgent(BaseAgent):
             "act": quest.get("act", 1),
             "next_act_unlocked": quest.get("act", 1) < 3,
         }
+
+    async def run(self, user_message: str, session_context: Dict[str, Any]) -> str:
+        """
+        Required by BaseAgent. Routes to respond() and returns plain text.
+        """
+        result = await self.respond(user_message, session_context)
+        return result.get("text", "Your voice carries the quest forward.")
 
     async def respond(self, message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Process a user message in the context of the current quest."""
